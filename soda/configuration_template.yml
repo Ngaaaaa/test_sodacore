@@ -1,0 +1,11 @@
+# Soda Core configuration template
+
+data_source <data_source_name>:
+  type: <postgres|mysql|sqlserver|sqlite>
+  connection:
+    host: <host>
+    port: <port>
+    username: <username>
+    password: <password>
+    database: <database>
+    schema: <schema_optional>

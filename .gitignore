@@ -1,0 +1,21 @@
+# Secrets / môi trường
+.env
+
+# Python virtual env
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+
+# Database / dữ liệu sinh ra
+monitor.db
+*.db
+output/
+
+# IDE / OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

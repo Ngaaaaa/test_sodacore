@@ -1,0 +1,25 @@
+checks for dim_parent:
+- row_count > 0
+- invalid_count(status) = 0:
+    valid values:
+    - ACTIVE
+    - INACTIVE
+checks for fact_child:
+- row_count > 0
+- missing_count(child_id) = 0
+- missing_count(code) = 0
+- duplicate_count(child_id) = 0
+- invalid_count(code) = 0:
+    valid regex: ^A-[0-9]{3}$
+- min(amount) >= 0
+- failed rows:
+    name: REL_PARENT_CHILD
+    fail query: "SELECT c.*\nFROM fact_child c\nLEFT JOIN dim_parent p\n  ON c.parent_id\
+      \ = p.parent_id\nWHERE c.parent_id IS NOT NULL\n  AND p.parent_id IS NULL"
+- failed rows:
+    name: BR_NON_NEGATIVE_AMOUNT
+    fail query: 'SELECT *
+
+      FROM fact_child
+
+      WHERE amount < 0'

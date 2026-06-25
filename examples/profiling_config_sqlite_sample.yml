@@ -1,0 +1,75 @@
+﻿project:
+  name: "sqlite_sample"
+  description: "Quick smoke test profile"
+
+data_source:
+  name: "sqlite_sample_ds"
+  type: "sqlite"
+  schema: null
+  database_url: "sqlite:///examples/sample.db"
+
+profiling_scope:
+  include_datasets: []
+  exclude_datasets: []
+  sample:
+    enabled: false
+    row_limit: 100000
+
+profiling_options:
+  table_profile: true
+  column_profile: true
+  pattern_profile: true
+  value_distribution_profile: true
+  relationship_profile: true
+  business_logic_profile: true
+  value_distribution_top_n: 10
+
+column_rules_hint:
+  required_columns:
+    - dataset: "fact_child"
+      columns: ["child_id", "code"]
+
+  unique_candidates:
+    - dataset: "fact_child"
+      columns: ["child_id"]
+
+  regex_candidates:
+    - dataset: "fact_child"
+      column: "code"
+      pattern_name: "code"
+      pattern: "^A-[0-9]{3}$"
+
+  valid_value_candidates:
+    - dataset: "dim_parent"
+      column: "status"
+      values: ["ACTIVE", "INACTIVE"]
+
+  numeric_range_candidates:
+    - dataset: "fact_child"
+      column: "amount"
+      min: 0
+      max: null
+
+relationships:
+  - relationship_id: "REL_PARENT_CHILD"
+    child_dataset: "fact_child"
+    child_column: "parent_id"
+    parent_dataset: "dim_parent"
+    parent_column: "parent_id"
+    allow_null_child: true
+
+business_logic_rules:
+  - rule_id: "BR_NON_NEGATIVE_AMOUNT"
+    description: "Amount should be non-negative"
+    severity: "warn"
+    dataset: "fact_child"
+    failed_rows_sql: |
+      SELECT *
+      FROM fact_child
+      WHERE amount < 0
+
+artifact_paths:
+  profiling_dir: "output/data_profiling"
+  rule_suggestion_dir: "output/rule_suggestions"
+  soda_dir: "output/soda_check"
+  approved_checks_file: "output/soda_check/checks_approved.yml"

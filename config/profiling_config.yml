@@ -1,0 +1,237 @@
+project:
+  name: "postgres_profile"
+  description: "PostgreSQL profiling run"
+
+data_source:
+  name: "postgres_ds"
+  type: "postgres"
+  schema: null
+  database_url: "${DATABASE_URL}"
+
+profiling_scope:
+  include_datasets: []
+  exclude_datasets: []
+  sample:
+    enabled: false
+    row_limit: 100000
+
+profiling_options:
+  table_profile: true
+  column_profile: true
+  pattern_profile: true
+  value_distribution_profile: true
+  relationship_profile: true
+  business_logic_profile: true
+  value_distribution_top_n: 10
+
+column_rules_hint:
+  required_columns:
+    - dataset: "customers"
+      columns: ["customer_id", "email", "credit_score", "created_at"]
+    - dataset: "branches"
+      columns: ["branch_id", "branch_name", "manager_name"]
+    - dataset: "merchants"
+      columns: ["merchant_id", "merchant_name"]
+    - dataset: "accounts"
+      columns: ["account_id", "customer_id", "account_type", "balance_usd", "open_date"]
+    - dataset: "cards"
+      columns: ["card_id", "account_id", "card_type", "expiration_date"]
+    - dataset: "loans"
+      columns: ["loan_id", "customer_id", "loan_amount", "interest_rate", "start_date"]
+    - dataset: "transactions"
+      columns: ["transaction_id", "account_id", "merchant_id", "amount_usd", "transaction_date"]
+
+  unique_candidates:
+    - dataset: "customers"
+      columns: ["customer_id"]
+    - dataset: "branches"
+      columns: ["branch_id"]
+    - dataset: "merchants"
+      columns: ["merchant_id"]
+    - dataset: "accounts"
+      columns: ["account_id"]
+    - dataset: "cards"
+      columns: ["card_id"]
+    - dataset: "loans"
+      columns: ["loan_id"]
+    - dataset: "transactions"
+      columns: ["transaction_id"]
+
+  regex_candidates:
+    - dataset: "customers"
+      column: "customer_id"
+      pattern_name: "customer_id"
+      pattern: "^CUS[A-Z0-9]{12}$"
+    - dataset: "customers"
+      column: "email"
+      pattern_name: "email"
+      pattern: "^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$"
+    - dataset: "branches"
+      column: "branch_id"
+      pattern_name: "branch_id"
+      pattern: "^BRN[A-Z0-9]{12}$"
+    - dataset: "merchants"
+      column: "merchant_id"
+      pattern_name: "merchant_id"
+      pattern: "^MER[A-Z0-9]{12}$"
+    - dataset: "accounts"
+      column: "account_id"
+      pattern_name: "account_id"
+      pattern: "^ACC[A-Z0-9]{12}$"
+    - dataset: "accounts"
+      column: "customer_id"
+      pattern_name: "customer_id"
+      pattern: "^CUS[A-Z0-9]{12}$"
+    - dataset: "cards"
+      column: "card_id"
+      pattern_name: "card_id"
+      pattern: "^CRD[A-Z0-9]{12}$"
+    - dataset: "cards"
+      column: "account_id"
+      pattern_name: "account_id"
+      pattern: "^ACC[A-Z0-9]{12}$"
+    - dataset: "loans"
+      column: "loan_id"
+      pattern_name: "loan_id"
+      pattern: "^LON[A-Z0-9]{12}$"
+    - dataset: "loans"
+      column: "customer_id"
+      pattern_name: "customer_id"
+      pattern: "^CUS[A-Z0-9]{12}$"
+    - dataset: "transactions"
+      column: "transaction_id"
+      pattern_name: "transaction_id"
+      pattern: "^TXN[A-Z0-9]{14}$"
+    - dataset: "transactions"
+      column: "account_id"
+      pattern_name: "account_id"
+      pattern: "^ACC[A-Z0-9]{12}$"
+    - dataset: "transactions"
+      column: "merchant_id"
+      pattern_name: "merchant_id"
+      pattern: "^MER[A-Z0-9]{12}$"
+
+  valid_value_candidates:
+    - dataset: "accounts"
+      column: "account_type"
+      values: ["Checking", "Savings", "Business"]
+    - dataset: "cards"
+      column: "card_type"
+      values: ["Debit", "Credit"]
+
+  numeric_range_candidates:
+    - dataset: "customers"
+      column: "credit_score"
+      min: 300
+      max: 850
+    - dataset: "accounts"
+      column: "balance_usd"
+      min: 0
+      max: null
+    - dataset: "loans"
+      column: "loan_amount"
+      min: 0
+      max: null
+    - dataset: "loans"
+      column: "interest_rate"
+      min: 0
+      max: 100
+    - dataset: "transactions"
+      column: "amount_usd"
+      min: 0
+      max: null
+
+relationships:
+  - relationship_id: "REL_ACCOUNTS_CUSTOMERS"
+    child_dataset: "accounts"
+    child_column: "customer_id"
+    parent_dataset: "customers"
+    parent_column: "customer_id"
+    allow_null_child: false
+  - relationship_id: "REL_CARDS_ACCOUNTS"
+    child_dataset: "cards"
+    child_column: "account_id"
+    parent_dataset: "accounts"
+    parent_column: "account_id"
+    allow_null_child: false
+  - relationship_id: "REL_LOANS_CUSTOMERS"
+    child_dataset: "loans"
+    child_column: "customer_id"
+    parent_dataset: "customers"
+    parent_column: "customer_id"
+    allow_null_child: false
+  - relationship_id: "REL_TRANSACTIONS_ACCOUNTS"
+    child_dataset: "transactions"
+    child_column: "account_id"
+    parent_dataset: "accounts"
+    parent_column: "account_id"
+    allow_null_child: false
+  - relationship_id: "REL_TRANSACTIONS_MERCHANTS"
+    child_dataset: "transactions"
+    child_column: "merchant_id"
+    parent_dataset: "merchants"
+    parent_column: "merchant_id"
+    allow_null_child: false
+
+business_logic_rules:
+  - rule_id: "BR_CUSTOMER_CREDIT_SCORE_RANGE"
+    description: "Customer credit score should be between 300 and 850"
+    severity: "warn"
+    dataset: "customers"
+    failed_rows_sql: |
+      SELECT *
+      FROM customers
+      WHERE credit_score < 300 OR credit_score > 850
+
+  - rule_id: "BR_ACCOUNT_BALANCE_NON_NEGATIVE"
+    description: "Account balance should not be negative"
+    severity: "warn"
+    dataset: "accounts"
+    failed_rows_sql: |
+      SELECT *
+      FROM accounts
+      WHERE balance_usd < 0
+
+  - rule_id: "BR_LOAN_AMOUNT_POSITIVE"
+    description: "Loan amount should be positive"
+    severity: "warn"
+    dataset: "loans"
+    failed_rows_sql: |
+      SELECT *
+      FROM loans
+      WHERE loan_amount <= 0
+
+  - rule_id: "BR_LOAN_INTEREST_RATE_RANGE"
+    description: "Loan interest rate should be between 0 and 100 percent"
+    severity: "warn"
+    dataset: "loans"
+    failed_rows_sql: |
+      SELECT *
+      FROM loans
+      WHERE interest_rate < 0 OR interest_rate > 100
+
+  - rule_id: "BR_TRANSACTION_AMOUNT_POSITIVE"
+    description: "Transaction amount should be positive"
+    severity: "warn"
+    dataset: "transactions"
+    failed_rows_sql: |
+      SELECT *
+      FROM transactions
+      WHERE amount_usd <= 0
+
+  - rule_id: "BR_TRANSACTION_NOT_BEFORE_ACCOUNT_OPEN"
+    description: "Transaction date should not be before account open date"
+    severity: "warn"
+    dataset: "transactions"
+    failed_rows_sql: |
+      SELECT t.*
+      FROM transactions t
+      JOIN accounts a
+        ON t.account_id = a.account_id
+      WHERE t.transaction_date < a.open_date
+
+artifact_paths:
+  profiling_dir: "output/data_profiling"
+  rule_suggestion_dir: "output/rule_suggestions"
+  soda_dir: "output/soda_check"
+  approved_checks_file: "output/soda_check/checks_approved.yml"
