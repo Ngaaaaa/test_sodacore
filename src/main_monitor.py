@@ -23,6 +23,10 @@ def _parse_args() -> argparse.Namespace:
         help="Đường dẫn tới column_profile.csv từ lần profiling gần nhất",
     )
     parser.add_argument(
+        "--database-url",
+        help="Connection string đến database. Nếu không cung cấp sẽ dùng DATABASE_URL từ môi trường hoặc .env",
+    )
+    parser.add_argument(
         "--send-email",
         action="store_true",
         help="Gửi email alert nếu có lỗi",
@@ -39,7 +43,11 @@ def main() -> None:
         print(f"[ERROR] Không tìm thấy file: {profile_csv}")
         return
 
-    database_url = os.environ["DATABASE_URL"]
+    database_url = args.database_url or os.environ.get("DATABASE_URL")
+    if not database_url:
+        print("[ERROR] DATABASE_URL chưa được cấu hình. Set biến môi trường hoặc dùng --database-url.")
+        return
+
     engine = create_engine(database_url)
 
     init_db(DB_PATH)
